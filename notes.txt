@@ -1,0 +1,6 @@
+Notes
+
+TwoSum - Be mindful of what data structure to use, dictionary allowed us to iterate once through the array and compare it quickly to the dictionary by simply checking if a key existed.
+
+ValidMountainArray - For this problem, the key was realizing that rather than relying on flags to check whether conditions were met each time, if we managed to iterate past every element successfully we could know if the conditions were met
+
