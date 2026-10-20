@@ -1,0 +1,67 @@
+I want to build a new **Business Continuity Executive Dashboard POC** in Salesforce using a custom Lightning Web Component and Apex.
+
+This should be a **separate component** from my existing Plan Insights POC, but use its visual design, styling, and overall polish as inspiration.
+
+### Context and goal
+Following the stakeholder demo, we learned that the actual request is for an executive-level BC reporting dashboard, similar in purpose to the Power BI dashboard I showed you. Rather than showing information about one specific plan, it should aggregate data across Business Continuity plans and provide a high-level organizational overview.
+
+**The goal is to demonstrate the feasibility and visual potential of a custom-built dashboard, NOT to develop a production-ready solution.**
+
+I'll be presenting this Wednesday morning, and stakeholders will know I only had a few working days to create it. I'm also building a separate Salesforce CRM Analytics POC. I want this custom dashboard to look impressive without having so much functionality that stakeholders develop unrealistic expectations about development timelines.
+
+### What I want built
+
+**1. Executive overview**
+- 3–4 attractive KPI cards displaying actual Salesforce data.
+- Prioritize total BC plans, approval statuses, overdue approvals, and potentially a simple dependency metric.
+- Only include metrics that can be reliably calculated from existing data.
+
+**2. Basic filtering**
+- Implement ONE functional organizational filter, preferably Business Entity Level 3.
+- Changing the filter should update the applicable KPI values and drill-down data.
+- Don't implement the entire executive/organizational filtering system yet.
+
+**3. One summary visualization**
+- A polished, simple chart showing approval status or plans by business entity.
+- Keep this lightweight; no complex charting libraries unless necessary.
+
+**4. One functional drill-down**
+- Allow users to click a KPI card and view a table of the underlying BC plans.
+- Include basic plan information and links to the corresponding Salesforce records.
+- This should demonstrate the executive-summary-to-details workflow stakeholders described.
+
+### Design expectations
+- Match or improve upon the professional Salesforce-native styling of my existing Plan Insights component.
+- Use clean KPI cards, subtle colors, good spacing, status indicators, and smooth but restrained interactions.
+- Make the dashboard look cohesive and presentation-ready.
+- Design it for placement on a BC module-level page, not an individual Plan record page.
+
+### What NOT to build
+- Full BIA reporting
+- Multi-level dependency traversal or RTO gap analysis
+- Complex executive permissions or organizational hierarchy logic beyond Salesforce's existing security
+- Export functionality
+- Multiple detailed reports or drill-down screens
+- Numerous filters or elaborate charting
+- Extensive refactoring of my original Plan Insights component
+- Fake data presented as real or nonfunctional controls that look functional
+
+We can reference the original dependency explorer during the demonstration rather than rebuilding it here.
+
+### Technical approach
+Create a standalone `bcExecutiveDashboard` LWC with a focused Apex controller. First inspect the existing Salesforce objects, record types, relationships, and fields to identify what can actually be queried. Don't assume field names or data relationships.
+
+Use real data wherever available, respect existing Salesforce record access, and avoid unnecessary architectural complexity. If certain metrics or filters aren't feasible with the available data, explain that rather than inventing values.
+
+### Most important consideration
+**Prioritize visual polish and one convincing end-to-end interaction over feature quantity.**
+
+The ideal demo is:
+1. Open the executive dashboard and see aggregated BC metrics.
+2. Change one organizational filter and watch the summary update.
+3. Click a KPI to reveal the underlying plan records.
+4. Navigate to an actual Salesforce record.
+
+That's enough to prove the concept. I want stakeholders to see what's possible and become interested in pursuing this approach, while understanding that full requirements, data validation, security review, and production development would come later.
+
+Before implementing, briefly outline what existing Salesforce data supports and your proposed layout. Keep the scope disciplined and don't add features beyond what I've requested.
