@@ -1,16 +1,17 @@
+
 fetch logs, bucket:{"gto_amfmct_apps_all_30d"}, scanLimitGBytes: 80
 | filter contains(content, "SPLUNK FUSION DP")
     or contains(content, "SPLUNK FUSION-TRIRIGA")
     or contains(content, "SPLUNK FUSION PODS DP")
 | fieldsAdd is_status_log = contains(content, "SPLUNK FUSION DP"),
-            has_error = contains(content, "[ERROR]"),
-            has_warning = contains(content, "[WARNING]")
+    has_error = contains(content, "[ERROR]"),
+    has_warning = contains(content, "[WARNING]")
 | fieldsAdd lines = splitString(content, "\n")
 | fieldsAdd indexed_lines = record(line = lines[], line_index = iIndex())
 | expand indexed_lines
 | fieldsAdd line = indexed_lines[line],
-            line_index = indexed_lines[line_index]
-| parse line, "DATA ' : DATA:object_name ' processed ' LD:count ' records'"
+    line_index = indexed_lines[line_index]
+| parse line, "DATA ': ' DATA:object_name ' processed ' LD:count ' records'"
 | fieldsAdd count = toLong(count)
 | fieldsAdd valid_object = in(object_name, {
     "FF__Process__c",
@@ -24,20 +25,25 @@ fetch logs, bucket:{"gto_amfmct_apps_all_30d"}, scanLimitGBytes: 80
     "FF__Process_Application_Dependency__c",
     "FF__Vendor_Service__c",
     "FF__Process_Vendor_Service_Dependency__c"
-  })
+})
 | fieldsAdd object_name = if(valid_object, object_name, else: null)
 | summarize
     maxCount = max(count),
     errors = countIf(is_status_log and has_error and line_index == 0),
     warnings = countIf(is_status_log and has_warning and line_index == 0),
-    by:{object_name}
+    by:{object_name, AppNumber}
 | summarize
     processors = collectArray(
-      if(isNotNull(object_name),
-        record(object_name = object_name, maxCount = maxCount),
-        else: null)
+        if(isNotNull(object_name),
+            record(object_name = object_name, maxCount = maxCount),
+            else: null)
     ),
     errors = sum(errors),
-    warnings = sum(warnings)
+    warnings = sum(warnings), by:{AppNumber}
 | fieldsAdd processors = arrayRemoveNulls(processors)
 | fieldsAdd status = if(errors > 0, "Error", else: "Success")
+| expand processors
+| fieldsAdd object_name = processors[object_name],
+    maxCount = processors[maxCount]
+| fields object_name, maxCount, status, errors, warnings
+| sort object_name asc
