@@ -1,19 +1,59 @@
 
-fetch logs, bucket:{"gto_amfmct_apps_all_30d"}, scanLimitGBytes: 80
+fetch logs, bucket:{"gto_amfmct_apps_all_30d"}, scanLimitGBytes: 100
+
+// Retrieve logs required by either tile
 | filter contains(content, "SPLUNK FUSION DP")
     or contains(content, "SPLUNK FUSION-TRIRIGA")
     or contains(content, "SPLUNK FUSION PODS DP")
-| fieldsAdd is_status_log = contains(content, "SPLUNK FUSION DP"),
+    or contains(content, "created for batch #")
+
+// Identify which reporting logic applies
+| fieldsAdd is_processor =
+    contains(content, "SPLUNK FUSION DP")
+    or contains(content, "SPLUNK FUSION-TRIRIGA")
+    or contains(content, "SPLUNK FUSION PODS DP"),
+    is_ingest = contains(content, "created for batch #"),
+    is_status_log = contains(content, "SPLUNK FUSION DP"),
     has_error = contains(content, "[ERROR]"),
     has_warning = contains(content, "[WARNING]")
-| fieldsAdd lines = splitString(content, "\n")
-| fieldsAdd indexed_lines = record(line = lines[], line_index = iIndex())
+
+// Allow a log to participate in both reports if applicable
+| fieldsAdd report_types = arrayRemoveNulls(array(
+    if(is_processor, "Processor", else: null),
+    if(is_ingest, "Ingest", else: null)
+))
+| expand report_types
+| fieldsRename report_type = report_types
+
+// Split processor logs only
+| fieldsAdd lines = if(
+    report_type == "Processor",
+    splitString(content, "\n"),
+    else: array(content)
+)
+| fieldsAdd indexed_lines = record(
+    line = lines[],
+    line_index = iIndex()
+)
 | expand indexed_lines
 | fieldsAdd line = indexed_lines[line],
     line_index = indexed_lines[line_index]
-| parse line, "DATA ': ' DATA:object_name ' processed ' LD:count ' records'"
-| fieldsAdd count = toLong(count)
-| fieldsAdd valid_object = in(object_name, {
+
+// Processor parsing
+| parse line,
+    "DATA ': ' DATA:processor_object ' processed ' LD:processor_count ' records'",
+    parsingPrerequisite: report_type == "Processor"
+| fieldsAdd processor_count = toLong(processor_count)
+
+// Ingest parsing
+| parse content,
+    "DATA 'Job Id [' DATA:job_id '] created for batch #' LD:batch ' processed ' LD:processed ' records for ' DATA:ingest_object ' with ' LD:failed ' failed records'",
+    parsingPrerequisite: report_type == "Ingest"
+| fieldsAdd processed = toLong(processed),
+    failed = toLong(failed)
+
+// Preserve original processor object validation
+| fieldsAdd valid_object = in(processor_object, {
     "FF__Process__c",
     "FF__Process_Process_Dependency__c",
     "FF__Entity__c",
@@ -26,24 +66,110 @@ fetch logs, bucket:{"gto_amfmct_apps_all_30d"}, scanLimitGBytes: 80
     "FF__Vendor_Service__c",
     "FF__Process_Vendor_Service_Dependency__c"
 })
-| fieldsAdd object_name = if(valid_object, object_name, else: null)
+| fieldsAdd processor_object = if(
+    valid_object, processor_object, else: null
+)
+
+// Establish independent aggregation keys
+| fieldsAdd object_name = if(
+    report_type == "Processor",
+    processor_object,
+    else: ingest_object
+)
+| fieldsAdd report_app = if(
+    report_type == "Processor", AppNumber, else: null
+),
+    report_job = if(
+        report_type == "Ingest", job_id, else: null
+    )
+
+// Aggregate both types independently
 | summarize
-    maxCount = max(count),
-    errors = countIf(is_status_log and has_error and line_index == 0),
-    warnings = countIf(is_status_log and has_warning and line_index == 0),
-    by:{object_name, AppNumber}
+    maxCount = max(processor_count),
+    total_processed = sum(processed),
+    total_failed = sum(failed),
+    errors = countIf(
+        report_type == "Processor"
+        and is_status_log
+        and has_error
+        and line_index == 0
+    ),
+    warnings = countIf(
+        report_type == "Processor"
+        and is_status_log
+        and has_warning
+        and line_index == 0
+    ),
+    by:{report_type, object_name, report_app, report_job}
+
+// Preserve application-level processor status
+// and individual ingestion job totals
 | summarize
-    processors = collectArray(
-        if(isNotNull(object_name),
-            record(object_name = object_name, maxCount = maxCount),
-            else: null)
+    results = collectArray(
+        record(
+            object_name = object_name,
+            job_id = report_job,
+            maxCount = maxCount,
+            total_processed = total_processed,
+            total_failed = total_failed
+        )
     ),
     errors = sum(errors),
-    warnings = sum(warnings), by:{AppNumber}
-| fieldsAdd processors = arrayRemoveNulls(processors)
-| fieldsAdd status = if(errors > 0, "Error", else: "Success")
-| expand processors
-| fieldsAdd object_name = processors[object_name],
-    maxCount = processors[maxCount]
-| fields object_name, maxCount, status, errors, warnings
-| sort object_name asc
+    warnings = sum(warnings),
+    by:{report_type, report_app}
+
+// Reconstruct final report rows
+| expand results
+| fieldsAdd object_name = results[object_name],
+    job_id = results[job_id],
+    maxCount = results[maxCount],
+    total_processed = results[total_processed],
+    total_failed = results[total_failed]
+
+// Remove invalid objects after status aggregation
+| filter isNotNull(object_name)
+    and (report_type == "Processor" or object_name != "%s")
+
+// Calculate final reporting values
+| fieldsAdd status = if(
+    report_type == "Processor",
+    if(errors > 0, "Error", else: "Success"),
+    else: null
+)
+| fieldsAdd success_rate = if(
+    report_type == "Ingest" and total_processed > 0,
+    round(
+        (total_processed - total_failed)
+        / total_processed * 100,
+        decimals: 2
+    ),
+    else: null
+)
+| fieldsAdd records_processed = if(
+    report_type == "Processor",
+    maxCount,
+    else: total_processed
+)
+| fieldsAdd errors = if(
+    report_type == "Processor", errors, else: null
+),
+    warnings = if(
+        report_type == "Processor", warnings, else: null
+    ),
+    total_failed = if(
+        report_type == "Ingest", total_failed, else: null
+    )
+| fieldsRename AppNumber = report_app
+
+// Final table
+| fields report_type,
+    object_name,
+    AppNumber,
+    job_id,
+    records_processed,
+    total_failed,
+    status,
+    errors,
+    warnings,
+    success_rate
+| sort report_type desc, object_name asc, total_failed desc
