@@ -1,22 +1,23 @@
-Review the two new custom report types we created:
+The updated LWC is now deployed in Full Copy, and I have tested it against Tina's examples.
 
-1. Incident Strategy Execution: Incident → Incident Procedure Group → Incident Procedure → Incident Procedure Step.
-2. Process Strategy Definitions: Process → Plan Procedure Group → Plan Procedure → Procedure Step.
+INC-0159 (Enterprise External Hot Site Exercise):
 
-I believe these reports address two separate aspects of Tina's requirements: actual exercise execution and configured business process recovery strategies.
+- By plan: 47 plans, 47 processes, 0 strategies, 0 procedures, 0 steps.
+- By impacted process: 10 processes, 35 strategies, 164 procedures, 14 steps.
+- AKB Process #1 displays the Pru External Hot Site strategy, but its status is "Configured, not on this exercise", despite this being an External Hot Site exercise.
 
-However, Tina specifically requested a reporting view connecting an exercise to its impacted business processes, the recovery strategy being tested, and the corresponding recovery procedures and steps.
+INC-0136 (BC Plan Demo):
 
-Please investigate the following before making further changes:
+- 0 plans, 0 processes, 1 strategy group, 10 procedures, 2 steps.
+- Procedures not attached to a plan are now successfully displayed.
 
-- Validate the new execution report against TKS BC Plan Demo for Reporting (INC-0136) and 2026 Enterprise External Hot Site Exercise TKS Report Demo in Full Copy.
-- Determine whether the execution report excludes incident procedures that do not have an Incident Procedure Group.
-- Determine whether the Business Process lookup column correctly populates for enterprise exercises.
-- Determine whether the report can establish that a displayed business process is actually included under Impacted Assets.
-- Evaluate grouping the execution report by Incident, Business Process, and Recovery Strategy.
-- Investigate whether there is a native reporting solution that connects impacted processes with their relevant strategy definitions or execution records.
-- Note that External Hot Site recovery strategy definitions appear in the new definitions report with a blank Strategy Type. Therefore, do not assume that an untyped Plan Procedure Group cannot represent a recovery strategy.
+The new structure appears to address most of Tina's requirements. However, please investigate the following remaining items:
 
-Identify exactly what these two reports satisfy, what they cannot satisfy, and whether any remaining gaps justify extending the existing LWC.
+1. Verify why the External Hot Site strategy is classified as "Configured, not on this exercise" in INC-0159. Is it genuinely not selected, is it awaiting activation, or is our association logic missing a relationship?
+2. Verify that the 10 impacted processes match the actual Impacted Assets related list and explain the 47 process count in the plan view.
+3. Determine how to add a dedicated recovery strategy filter to the impacted process view, allowing users to see only processes and procedures associated with the specific strategy being tested. Use stable strategy identifiers where possible.
+4. Verify that execution statuses are correctly matched to their corresponding strategy definitions when incident procedures and steps exist.
+5. Review the terminology used for plan-level procedure groups versus actual recovery strategies.
+6. Validate that procedures and counts are not duplicated when multiple relationships lead to the same record.
 
-Do not create additional report types, fields, or modify code yet. I want to validate what we have already accomplished before introducing additional complexity.
+Preserve the existing functionality and avoid unnecessary architectural changes. Investigate these items before modifying the code.
