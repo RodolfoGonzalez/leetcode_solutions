@@ -1,201 +1,121 @@
-Please proceed with both of your suggestions: document the current findings in a living FUSION-209 data dictionary within the project, and continue investigating the unresolved items.
+I want to change our approach slightly. We have spent sufficient time investigating the architecture and identifying potential data mappings. I now want to begin making practical progress toward a working dashboard rather than waiting until every business question and schema uncertainty is resolved.
 
-Your findings are promising, but I want to move beyond identifying candidate fields through schema inspection and begin verifying their actual purpose, population, and relationships through authorized read-only queries against the Salesforce org.
+Please use our existing project documentation, locally collected database/schema information, query dumps, previous findings, and Jira requirements as your primary context. Do not restart the investigation from scratch or produce another extensive architecture assessment.
 
-Do not begin developing or deploying the dashboard yet.
+## Objective
 
-### 1. Preserve your current findings
+Build FUSION-209 as a Business Continuity Program Dashboard using Salesforce CRM Analytics (Advanced Reporting) as the primary reporting platform, supplemented by embedded LWCs where they provide meaningful improvements in functionality, navigation, or usability.
 
-Create a project-level Markdown document containing:
+The dashboard should support the BC Officer and VP approval-review experience demonstrated in our previous meetings.
 
-- Relevant objects and API names.
-- Relevant field labels and API names.
-- Relationship paths and cardinalities.
-- Applicable Jira requirements.
-- Candidate versus verified field mappings.
-- Existing business logic identified.
-- Unresolved questions.
-- Evidence supporting each finding.
+The required filters remain:
 
-Maintain this document as our source of truth throughout the project. Do not treat a field as authoritative simply because its name appears relevant.
+- BE Level 2
+- BE Level 3
+- Process Name
+- VP associated with the Process/BIA
+- BC Planner associated with the Process/BIA
 
-### 2. Investigate BC Planner versus BC Officer
+The required reporting functionality remains:
 
-I suspect that BC Planners and BC Officers may have similar or overlapping responsibilities in our implementation, but I am not certain whether they represent the same record-level association.
+- 3a. Total Plans by RTO
+- 3b. Total BIAs by RTO
+- 3c. Plans by approval status
+- 3d. BIAs by approval status
+- 3e. Critical Business Services by MTD
+- 3f. Processes and essential employees
+- 3g. Dependencies by BE3
+- 3h. Application dependencies by BE3
+- 3i. Vendor engagement dependencies by BE3
+- 3j. Dependency gaps by BE3
+- 3k. Unacknowledged dependency mismatches
+- 3l. Mismatches missing Desired RTO
+- 3m. Processes by strategy
 
-Please investigate rather than assume they are interchangeable.
+Users should be able to drill down into underlying information conveniently. Embedded LWCs should supplement CRM Analytics where they provide a better experience, particularly for related-record exploration and deeper dependency relationships.
 
-Specifically:
+## Keep the solution simple
 
-- Examine `BC_Officer_Approver_prd__c`, `Process_Owner__c`, `BIA_Attestor__c`, Plan ownership, and any additional candidate fields.
-- Search relevant Plan, Process, Impact Assessment, Organization, User, and responsibility-assignment relationships.
-- Inspect applicable permission sets, permission set groups, roles, user assignments, and existing Fusion configurations that distinguish BC Planners from BC Officers.
-- Investigate whether either role is assigned directly to a Process or BIA, inherited through an organizational relationship, or maintained through a junction object.
-- Inspect representative records to determine whether the candidate fields are populated and whether they refer to the same or different individuals.
-- Review existing reports, list views, approval configurations, and accessible automation for evidence of how the roles are used.
+Do not overengineer the architecture.
 
-Distinguish between a user's general application permissions and their responsibility for a specific Process or BIA.
+The number of datasets, recipes, custom components, and Apex classes should be determined by what is actually necessary to fulfill the requirements.
 
-If multiple plausible mappings remain, explain them and identify exactly what the business needs to confirm.
+Use native CRM Analytics functionality wherever practical. Avoid recreating its reporting, aggregation, and filtering capabilities in custom code.
 
-### 3. Verify Plan RTO
+Where custom LWCs are useful, prefer small, focused components. Reuse appropriate functionality and design patterns from our existing proofs of concept.
 
-You identified `Plan_RTO_prd__c` and `Process_Recovery_Time_Objective_Hours__c` directly on Plan.
+Do not introduce additional architectural layers solely to accommodate hypothetical future requirements.
 
-Please investigate:
+## Use our existing data
 
-- Field types.
-- Formula definitions where accessible.
-- Relevant automation.
-- Population rates.
-- Representative values.
-- Whether the fields agree or differ.
-- Whether either field derives its value from associated Processes.
-- Which field is displayed to business users.
-- Which field existing reports use.
-- Whether either field is deprecated.
+We have already collected substantial information about the Salesforce org, including object metadata, field mappings, relationships, query results, and user information.
 
-Determine whether requirement 3a can be satisfied directly from an authoritative Plan field without calculating RTO through the Plan–Process junction.
+Some query dumps exceed 2 MB. I am concerned that your individual file-reading limits may have prevented you from inspecting their complete contents.
 
-### 4. Resolve the BIA reporting model
+Please verify whether you have actually processed the relevant portions of these files.
 
-Investigate the relationship between `FF__Process__c` and `FRM_IA__Impact_Assessments__c`.
+If necessary, use scripts, targeted searches, structured parsing, or smaller chunks to extract relevant information from the existing database and query dumps. Do not attempt to load the entire contents into your context unnecessarily.
 
-Determine:
+Reuse existing findings rather than repeatedly querying Salesforce for the same information.
 
-- How active and historical assessments are represented.
-- Whether every applicable Process has an active assessment.
-- Whether the active assessment lookup is consistently populated.
-- Whether a Process can have multiple active or historical assessments.
-- Whether the current BIA fields on Process mirror the active Impact Assessment.
-- How unsubmitted, draft, approved and historical BIAs are represented.
-- Whether BIA reporting should count Processes, active Impact Assessments, or another qualifying population.
+## BC Planner and Officer investigation
 
-Compare `Process_Approval_Status__c` with `FRM_IA__Approval_Status__c`, including their picklist values, population, existing report usage, and accessible automation.
+I have an internal Fusion user analysis spreadsheet that identifies permission set groups including:
 
-Investigate the available RTO fields, including calculated, override, reporting and last-approved values.
+- Service_Owner_BC_Officer
+- Prudential_ApproverAuditor
+- Read_Only_Group
+- Prudential_Admin_Group
+- Prudential_RSM_Planner_App_Owner
+- Tech Resilience Oversight Partner
 
-Do not select one arbitrarily. Identify the authoritative field where evidence permits, and document remaining business decisions.
+This suggests that multiple business personas may share permission set groups rather than having individually named permission sets.
 
-### 5. Verify organizational and executive filtering
+Please consider this when investigating BC Planner and BC Officer responsibilities.
 
-Investigate the BE2 and BE3 fields identified on Plan and Process.
+I suspect there may be overlap between these roles, but we do not need to resolve this definitively before beginning development.
 
-Determine whether:
+Identify the strongest available candidate for the Planner filter, document the assumption, and make the mapping reasonably easy to change later.
 
-- The fields point to the same organizational records.
-- BE2 and BE3 are hierarchically related.
-- The Plan and its associated Processes always have the same organizational attribution.
-- A Process can be associated with multiple Plans.
-- Those Plans can belong to different VPs or organizations.
+## Proceed despite incomplete information
 
-You identified `VP_Area_Executive_Approver_prd__c` on Plan.
+I understand that our current environment lacks representative BC data and that some business definitions remain unresolved.
 
-Verify whether this is the appropriate source for the VP associated with the Process or BIA, as requested in FUSION-209.
+Do not treat these as blockers for all development.
 
-Search for any additional direct VP relationships on Process and Impact Assessment.
+Where a business definition or field mapping is uncertain:
 
-Explain how the global VP filter would correctly affect Process, BIA and Dependency reporting, particularly when a Process relates to multiple Plans.
+1. Select a reasonable provisional implementation based on the evidence currently available.
+2. Document the assumption and its confidence level.
+3. Keep the mapping or calculation easy to revise.
+4. Continue with the remaining functionality.
+5. Do not present provisional metrics as production-validated business results.
 
-Do not discard valid many-to-many associations to simplify the reporting model.
+Use available data and approved isolated test fixtures to validate technical functionality.
 
-### 6. Investigate all relevant dependency objects
+We can refine business definitions once stakeholders provide additional information or real BC data becomes available.
 
-Identify the complete set of dependency types that are applicable to Business Continuity.
+## Next steps
 
-For each relevant dependency object, document:
+Review our existing findings and propose the simplest practical implementation that supports the thirteen Jira requirements and five filters.
 
-- Object API name.
-- Source Process relationship.
-- Target dependency relationship.
-- Recovery Time Gap fields.
-- Desired RTO fields.
-- Acknowledgment fields.
-- Dependency status fields.
-- Organizational attribution fields.
-- Field types and units.
-- Picklist values.
-- Population rates.
-- Representative record relationships.
+Identify which requirements we can implement immediately and which require temporary assumptions.
 
-Investigate duplicate fields, particularly the standard and `_prd__c` versions of vendor recovery gap fields.
+Prioritize establishing a working end-to-end CRM Analytics dashboard over completing more architectural documentation.
 
-Determine whether they contain equivalent values or represent different business logic.
+Start with a small reporting foundation that demonstrates:
 
-Investigate whether the appropriate BE3 attribution is the Process's BE3 or the OpenPages dependency BE3 field.
+- Plan and BIA reporting
+- Organizational filtering
+- Related Process information
+- Record-level drill-down
 
-Where the business meaning cannot be established technically, document the distinction for stakeholder confirmation.
+Then extend it incrementally to dependencies, gaps, personnel, strategies, and the remaining filters.
 
-### 7. Investigate mismatch and strategy
+After the native reporting foundation is working, identify where embedded LWCs would provide meaningful additional convenience or functionality.
 
-Continue investigating the unresolved mismatch definition.
+Before making Salesforce changes, give me a concise implementation plan identifying the datasets, recipes, dashboard assets, or components you intend to create or modify in the approved lower environment.
 
-Determine whether a mismatch is represented by:
+Keep your response practical and focused on implementation. I do not need another comprehensive requirements analysis or an exhaustive list of stakeholder questions.
 
-- A positive recovery gap.
-- A separate status.
-- An acknowledgment state.
-- A comparison of actual and Desired RTO.
-- Another managed-package field or relationship.
-
-Do not assume mismatch and gap are interchangeable without evidence.
-
-Also continue investigating how recovery strategies relate to Processes.
-
-Examine the Strategy Manager, Plan Procedure relationships, recovery strategy records, relevant picklists, existing reports, and any accessible metadata or automation that may establish the relationship.
-
-Avoid assuming the Strategic Objective object represents a Business Continuity recovery strategy.
-
-### 8. Verify MTD and essential personnel
-
-Validate the Service MTD field you identified, including its population and how it is used by existing Fusion functionality.
-
-Determine how Critical Business Services are identified for requirement 3e.
-
-For essential personnel, compare `Essential_Personnel_Count_prd__c` against the actual number of related Essential Personnel junction records.
-
-Determine whether the count represents distinct Key Contacts, total relationships, active contacts, or another qualifying population.
-
-Establish whether both summary counts and record-level details can be accurately supported.
-
-### 9. Investigate the actual data
-
-Using authorized, bounded, read-only queries, inspect representative records and relevant aggregate counts.
-
-Confirm:
-
-- Record types relevant to Business Continuity.
-- Actual picklist values.
-- Field population.
-- Relationships with missing lookups.
-- One-to-many and many-to-many cardinalities.
-- Potential duplicate reporting rows.
-- Whether candidate fields are used in practice.
-- Whether the connected environment contains sufficient representative Business Continuity data.
-
-Avoid broad exports or unnecessary retrieval of sensitive business or employee information.
-
-If the available environment lacks sufficient representative data, explicitly identify that limitation.
-
-### 10. Update the architectural assessment
-
-After completing this investigation, update the requirement-by-requirement mapping for 3a–3m and all five global filters.
-
-For each requirement, indicate:
-
-- Verified source objects and fields.
-- Remaining uncertainties.
-- Correct reporting grain.
-- Recommended CRM Analytics implementation.
-- Whether an embedded LWC is necessary or would improve usability.
-- Confidence in the proposed mapping.
-
-Then propose the minimum CRM Analytics dataset and recipe structure needed to support the dashboard.
-
-Pay special attention to cross-dataset filtering and preventing duplicate counts.
-
-The preferred direction remains CRM Analytics as our primary reporting engine, with targeted embedded LWCs supplementing native functionality where they provide meaningful improvements in navigation, design, convenience, or deeper relationship exploration.
-
-Please distinguish verified org findings from proposed solutions and business assumptions.
-
-For now, remain in discovery mode. Do not deploy or modify Salesforce metadata, records, dashboards, or existing components without my approval.
+Our goal now is a working, maintainable dashboard that we can incrementally refine, not a perfect architectural design before development begins.
