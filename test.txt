@@ -1,121 +1,95 @@
-I want to change our approach slightly. We have spent sufficient time investigating the architecture and identifying potential data mappings. I now want to begin making practical progress toward a working dashboard rather than waiting until every business question and schema uncertainty is resolved.
+I am happy with the progress we have made on FUSION-209. We now have a working CRM Analytics dashboard, an established reporting foundation, and a much better understanding of the Fusion data model.
 
-Please use our existing project documentation, locally collected database/schema information, query dumps, previous findings, and Jira requirements as your primary context. Do not restart the investigation from scratch or produce another extensive architecture assessment.
+I want our next iteration to focus on improving the existing dashboard's user experience, visual presentation, and practical functionality. I do not want to rebuild the architecture or introduce unnecessary complexity.
 
-## Objective
+Remember that the primary purpose of this dashboard is to help BC Officers, BC Planners and VPs understand their Business Continuity program and conveniently investigate the information needed for approval reviews.
 
-Build FUSION-209 as a Business Continuity Program Dashboard using Salesforce CRM Analytics (Advanced Reporting) as the primary reporting platform, supplemented by embedded LWCs where they provide meaningful improvements in functionality, navigation, or usability.
+## 1. General design improvements
 
-The dashboard should support the BC Officer and VP approval-review experience demonstrated in our previous meetings.
+Review the current dashboard and improve its visual organization using native CRM Analytics capabilities.
 
-The required filters remain:
+Focus on:
 
-- BE Level 2
-- BE Level 3
-- Process Name
-- VP associated with the Process/BIA
-- BC Planner associated with the Process/BIA
+- Better use of available screen space.
+- Consistent spacing, alignment, sizing and typography across pages.
+- Clear visual hierarchy, with important information receiving greater prominence.
+- Meaningful chart titles and labels instead of technical terminology such as "Count of Rows" or "Unique of Record ID."
+- Consistent, meaningful colors for approvals, gaps, unknown values and general reporting information.
+- Removing redundant legends and unnecessary visual clutter.
+- Correct numerical ordering of RTO and MTD categories.
+- Clear, nonoverlapping labels for duration ranges.
 
-The required reporting functionality remains:
+Review the existing filter layout and determine whether its presentation can be improved. Do not assume that the existing filters are broken or need to be replaced. Preserve their functionality.
 
-- 3a. Total Plans by RTO
-- 3b. Total BIAs by RTO
-- 3c. Plans by approval status
-- 3d. BIAs by approval status
-- 3e. Critical Business Services by MTD
-- 3f. Processes and essential employees
-- 3g. Dependencies by BE3
-- 3h. Application dependencies by BE3
-- 3i. Vendor engagement dependencies by BE3
-- 3j. Dependency gaps by BE3
-- 3k. Unacknowledged dependency mismatches
-- 3l. Mismatches missing Desired RTO
-- 3m. Processes by strategy
+The dashboard should look polished, professional and natural within Salesforce.
 
-Users should be able to drill down into underlying information conveniently. Embedded LWCs should supplement CRM Analytics where they provide a better experience, particularly for related-record exploration and deeper dependency relationships.
+## 2. Improve the Overview page
 
-## Keep the solution simple
+The Overview should provide a genuine executive-level summary of the Business Continuity program, rather than primarily displaying Plan and Process counts.
 
-Do not overengineer the architecture.
+Consider incorporating the most useful existing headline metrics from the other dashboard pages, including:
 
-The number of datasets, recipes, custom components, and Apex classes should be determined by what is actually necessary to fulfill the requirements.
+- BC Plans.
+- BC BIAs.
+- Business Processes.
+- Approval status.
+- Dependency gaps.
+- Critical Business Services.
+- Essential personnel.
 
-Use native CRM Analytics functionality wherever practical. Avoid recreating its reporting, aggregation, and filtering capabilities in custom code.
+The user should be able to quickly understand the overall state of their selected organizational scope and identify areas requiring further investigation.
 
-Where custom LWCs are useful, prefer small, focused components. Reuse appropriate functionality and design patterns from our existing proofs of concept.
+Consider a concise exceptions section highlighting meaningful issues, such as missing RTOs, unacknowledged gaps or incomplete information.
 
-Do not introduce additional architectural layers solely to accommodate hypothetical future requirements.
+Do not invent new business rules or an overall readiness score. Reuse the metrics and definitions we have already established.
 
-## Use our existing data
+## 3. Improve the individual pages
 
-We have already collected substantial information about the Salesforce org, including object metadata, field mappings, relationships, query results, and user information.
+**Dependencies:** Retain the existing reporting requirements and charts. Improve readability, introduce useful percentages alongside raw counts where appropriate, and make it easier to identify the individual dependency records behind the numbers.
 
-Some query dumps exceed 2 MB. I am concerned that your individual file-reading limits may have prevented you from inspecting their complete contents.
+**People and Services:** Visually distinguish service-related information from personnel-related information. Clearly differentiate distinct employees from employee-to-Process assignments.
 
-Please verify whether you have actually processed the relevant portions of these files.
+**Strategies:** Improve the presentation of strategy information and associated Processes. Where supported by our current data model, make it convenient to identify missing or incomplete strategy information without inventing eligibility rules.
 
-If necessary, use scripts, targeted searches, structured parsing, or smaller chunks to extract relevant information from the existing database and query dumps. Do not attempt to load the entire contents into your context unnecessarily.
+**BIAs:** Preserve the dedicated BIA page. Improve the presentation of approval status, RTO distributions and underlying assessment records. Keep the distinction between BC BIAs and all BIAs clear.
 
-Reuse existing findings rather than repeatedly querying Salesforce for the same information.
+All existing Jira requirements should remain supported.
 
-## BC Planner and Officer investigation
+## 4. Improve interactions and navigation
 
-I have an internal Fusion user analysis spreadsheet that identifies permission set groups including:
+This is particularly important to me.
 
-- Service_Owner_BC_Officer
-- Prudential_ApproverAuditor
-- Read_Only_Group
-- Prudential_Admin_Group
-- Prudential_RSM_Planner_App_Owner
-- Tech Resilience Oversight Partner
+Where native CRM Analytics functionality supports it:
 
-This suggests that multiple business personas may share permission set groups rather than having individually named permission sets.
+- Allow users to select chart categories and see the corresponding underlying records.
+- Make useful detail tables available for the major reporting metrics.
+- Complete and test record-level navigation.
+- Preserve the relevant filter context when users investigate information.
+- Make it clear when a particular metric does not respond to an active filter.
+- Provide meaningful empty states when no records match the selection.
 
-Please consider this when investigating BC Planner and BC Officer responsibilities.
+The goal is to reduce unnecessary clicks and help users understand the information without repeatedly navigating away from the dashboard.
 
-I suspect there may be overlap between these roles, but we do not need to resolve this definitively before beginning development.
+## 5. Preserve the existing implementation
 
-Identify the strongest available candidate for the Planner filter, document the assumption, and make the mapping reasonably easy to change later.
+Use our existing ERD, database of findings, recipes, datasets and dashboard configuration.
 
-## Proceed despite incomplete information
+Do not recreate working functionality or introduce additional datasets and architectural layers unless there is a demonstrated need.
 
-I understand that our current environment lacks representative BC data and that some business definitions remain unresolved.
+The two dependency metrics currently returning 1,961 can be checked for correctness, but matching counts alone are not evidence of an error.
 
-Do not treat these as blockers for all development.
+Continue using our existing provisional business definitions. We do not need to wait for every stakeholder question to be answered before improving the prototype.
 
-Where a business definition or field mapping is uncertain:
+Where you can safely create or modify dashboard widgets, queries, interactions and components directly, please do so rather than unnecessarily asking me to perform repetitive manual configuration.
 
-1. Select a reasonable provisional implementation based on the evidence currently available.
-2. Document the assumption and its confidence level.
-3. Keep the mapping or calculation easy to revise.
-4. Continue with the remaining functionality.
-5. Do not present provisional metrics as production-validated business results.
+Before making substantial changes, preserve the current working dashboard.
 
-Use available data and approved isolated test fixtures to validate technical functionality.
+## 6. Scope of this iteration
 
-We can refine business definitions once stakeholders provide additional information or real BC data becomes available.
+For now, focus entirely on improving the native CRM Analytics dashboard.
 
-## Next steps
+Do not begin developing any LWCs or Apex. We will handle custom functionality as a separate task once we are satisfied with the dashboard itself.
 
-Review our existing findings and propose the simplest practical implementation that supports the thirteen Jira requirements and five filters.
+Give me a concise assessment of the improvements you intend to make, then proceed incrementally with the existing implementation.
 
-Identify which requirements we can implement immediately and which require temporary assumptions.
-
-Prioritize establishing a working end-to-end CRM Analytics dashboard over completing more architectural documentation.
-
-Start with a small reporting foundation that demonstrates:
-
-- Plan and BIA reporting
-- Organizational filtering
-- Related Process information
-- Record-level drill-down
-
-Then extend it incrementally to dependencies, gaps, personnel, strategies, and the remaining filters.
-
-After the native reporting foundation is working, identify where embedded LWCs would provide meaningful additional convenience or functionality.
-
-Before making Salesforce changes, give me a concise implementation plan identifying the datasets, recipes, dashboard assets, or components you intend to create or modify in the approved lower environment.
-
-Keep your response practical and focused on implementation. I do not need another comprehensive requirements analysis or an exhaustive list of stakeholder questions.
-
-Our goal now is a working, maintainable dashboard that we can incrementally refine, not a perfect architectural design before development begins.
+Prioritize simplicity, usability and maintainability over complexity. I want a better working dashboard, not another extensive architecture assessment.
