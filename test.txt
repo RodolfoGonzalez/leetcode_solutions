@@ -1,24 +1,64 @@
-The dashboard has improved significantly. I am happy with the current structure and want to complete one final, limited usability and validation pass before moving on to the embedded LWC.
+We are now ready to begin the LWC portion of FUSION-209. I am satisfied with the current CRM Analytics dashboard and want to preserve its existing pages, datasets, recipes, filters and functionality.
 
-Please preserve all five existing pages, datasets, recipes, filters and working functionality.
+### Objective
 
-Focus on the following:
+Create a read-only BC Plan Review LWC embedded directly within the existing CRM Analytics dashboard on an additional page called **Plan Review**.
 
-- Move the Overview exceptions section closer to the program snapshot so important issues are visible earlier.
-- Where supported natively, use consistent colors for approved, no gap, gap, unknown and incomplete statuses.
-- Verify that chart selections and exception metrics provide convenient access to their corresponding detail records.
-- Complete and test record navigation where necessary.
-- Improve the dependency table by including the actual application/vendor name, Desired RTO and dependency RTO where available.
-- Verify whether archived dependency relationships are intentionally included.
-- Reconcile the Strategies page showing six Processes with a strategy while the strategy-type chart shows eight Processes in the untyped category.
-- Verify the two identical dependency exception counts without changing them if they are correct.
-- Clearly identify any metrics that do not respond to particular global filters.
-- Improve RTO range labels and sorting where practical.
+The purpose of this component is to complement the existing reporting functionality by allowing users to conveniently review individual BC plans and their associated records without navigating through multiple Salesforce record pages and related lists.
 
-Keep the dedicated BIA page and the existing organizational filters.
+### Functionality
 
-Do not introduce new datasets, custom code or unnecessary architectural changes for cosmetic improvements.
+- Allow the user to select an available BC plan.
+- Display the plan's relevant information, including its name, approval status, RTO, business entities and assigned approver.
+- Display the processes associated with the selected plan.
+- Allow users to expand individual processes to view their related BIAs, application and vendor dependencies, recovery gaps, essential personnel and strategies, wherever these relationships are supported by our existing data model.
+- Provide clickable links to the underlying Salesforce records.
+- Clearly distinguish missing information from actual recorded values or exceptions.
+- Handle plans with no related records gracefully.
 
-Use the existing data and provisional definitions. Do not wait for stakeholder confirmation to complete this usability pass.
+Use the existing database, ERD, org investigation and reporting definitions to determine the appropriate objects, fields and relationships. Do not invent business rules or relationships.
 
-Once finished, give me a concise summary of the changes and anything that still requires manual testing. Do not start the LWC yet.
+### Dashboard integration
+
+The LWC should feel like a natural extension of the current dashboard rather than a separate application.
+
+- Retain the existing CRM Analytics navigation and global filters.
+- Use Salesforce-supported CRM Analytics LWC integration to receive applicable filtered query results.
+- Ensure the available plans and displayed information respond appropriately to dashboard filter changes.
+- Respect the existing filtering limitations where certain datasets do not support particular filters.
+- Keep selecting and expanding records within the LWC independent of global dashboard selections.
+- Reuse existing Analytics datasets and calculations wherever practical. Use Apex only where necessary.
+
+Verify that the integration works in our actual sandbox rather than assuming functionality is supported.
+
+### User interface
+
+Keep the interface clean, professional and consistent with the existing dashboard. Use standard Salesforce components and styling wherever possible.
+
+Prioritize clear information hierarchy, expandable sections, readable tables and easy record navigation. Avoid excessive charts, decorative elements, unnecessary controls or duplicated reporting functionality.
+
+### Code quality — highest priority
+
+My highest priorities are simplicity, readability and maintainability. I want to be able to independently understand, explain, troubleshoot and modify every part of this implementation.
+
+- Use descriptive variable, method and class names.
+- Write straightforward, explicit logic rather than clever or overly condensed code.
+- Keep functions focused on a single understandable responsibility.
+- Include meaningful plain-English comments explaining what important sections do, why they exist and how the data flows between CRM Analytics, the LWC and Salesforce.
+- Explain important object relationships and non-obvious business logic directly in the code.
+- Avoid unnecessary abstractions, generic frameworks, excessive helper methods, dependencies and duplicated logic.
+- Do not sacrifice readability for fewer lines of code.
+- Ensure Apex queries are efficient, bulk-safe where applicable and respect governor limits.
+- Respect Salesforce record sharing, object and field permissions, and CRM Analytics dataset security.
+
+Write the implementation so that even someone relatively new to Salesforce development can follow its logic.
+
+### Implementation approach
+
+Use the information and infrastructure we have already established. Build the simplest working solution that meets these requirements, without introducing speculative functionality or unnecessary architectural changes.
+
+Implement and test incrementally in the Full Copy sandbox, beginning with the embedded component and its synchronization with CRM Analytics, followed by the plan review and related-record functionality.
+
+Document any unresolved business assumptions without allowing nonessential uncertainties to block progress.
+
+When finished, provide a concise explanation of the files created or modified, how the component works, how it receives its data and how I can independently test and maintain it.
